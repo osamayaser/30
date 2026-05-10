@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SkillForge AI | مدربك الشخصي الذكي</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Alexandria', 'sans-serif'],
+                        en: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: '#0B0E14',
+                        panel: 'rgba(20, 24, 34, 0.6)',
+                        neonGreen: '#00E676',
+                        cyberBlue: '#00E5FF',
+                        neonOrange: '#FF6D00',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for UI/UX -->
+    <style>
+        body { 
+            background-color: #0B0E14; 
+            color: white; 
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 230, 118, 0.05), transparent 25%);
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(25, 30, 40, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); rounded-full; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--cyberBlue); }
+
+        /* Animations & FX */
+        .glow-text-blue { text-shadow: 0 0 15px rgba(0, 229, 255, 0.5); }
+        .glow-text-green { text-shadow: 0 0 15px rgba(0, 230, 118, 0.5); }
+        
+        .progress-bar-animated {
+            background-size: 200% 200%;
+            animation: gradientMove 3s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 3D Tilt utility for JS */
+        .tilt-element { transform-style: preserve-3d; transform: perspective(1000px); }
+
+        /* Loader */
+        .ai-loader {
+            border: 3px solid rgba(0, 229, 255, 0.1);
+            border-top: 3px solid #00E5FF;
+            border-radius: 50%;
+            width: 40px; height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* View Management */
+        .app-view { display: none; opacity: 0; }
+        .app-view.active { display: block; opacity: 1; }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyberBlue selection:text-dark min-h-screen flex flex-col relative">
+
+    <!-- Navbar -->
+    <nav class="w-full fixed top-0 z-50 glass-card border-none border-b border-white/5 rounded-none">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3 font-bold text-xl tracking-wide cursor-pointer" onclick="App.resetApp()">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyberBlue to-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(0,229,255,0.4)]">
+                    <i class="fa-solid fa-brain text-white text-sm"></i>
+                </div>
+                SkillForge <span class="text-cyberBlue font-en text-sm tracking-widest uppercase">AI</span>
+            </div>
+            <div id="nav-stats" class="hidden md:flex gap-6 text-sm font-en items-center">
+                <span class="flex items-center gap-2"><i class="fa-solid fa-fire text-neonOrange"></i> Streak: <span id="nav-streak" class="text-white font-bold">0</span></span>
+                <span class="flex items-center gap-2"><i class="fa-solid fa-star text-neonGreen"></i> Lvl: <span id="nav-level" class="text-white font-bold">1</span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow pt-24 pb-10 px-4 md:px-6 max-w-7xl mx-auto w-full relative z-10">
+
+        <!-- ================= VIEW 1: LANDING ================= -->
+        <div id="view-landing" class="app-view active min-h-[80vh] flex flex-col items-center justify-center text-center">
+            <div class="inline-block px-4 py-1.5 rounded-full glass-card text-cyberBlue text-xs font-bold mb-6 tracking-wider border-cyberBlue/30 shadow-[0_0_20px_rgba(0,229,255,0.1)]">
+                الجيل القادم من التعلم الموجه
+            </div>
+            <h1 class="text-5xl md:text-7xl font-extrabold leading-tight mb-6 tracking-tight">
+                ابنِ مهارتك مع <br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyberBlue to-blue-500 glow-text-blue">الذكاء الاصطناعي</span>
+            </h1>
+            <p class="text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+                SkillForge يولد لك خطة مخصصة لمدة 30 يوماً، يتتبع تقدمك، ويحفزك يومياً بأسلوب يجمع بين التوجيه الاحترافي والمرح.
+            </p>
+            <button onclick="App.navigateTo('view-setup')" class="group relative px-8 py-4 bg-white text-dark font-bold text-lg rounded-2xl overflow-hidden transition-all hover:scale-105 hover:shadow-[0_0_30px_rgba(255,255,255,0.3)]">
+                <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-cyberBlue to-neonGreen opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <span class="relative flex items-center gap-3 group-hover:text-white transition-colors duration-300">
+                    ابدأ رحلتك الآن <i class="fa-solid fa-arrow-left"></i>
+                </span>
+            </button>
+        </div>
+
+        <!-- ================= VIEW 2: SETUP (INPUTS) ================= -->
+        <div id="view-setup" class="app-view max-w-2xl mx-auto pt-10">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold mb-3">لنقم ببناء خطتك الذكية</h2>
+                <p class="text-gray-400">أدخل تفاصيل هدفك ليقوم الذكاء الاصطناعي بصياغة مسارك.</p>
+            </div>
+
+            <div class="glass-card p-8 rounded-3xl flex flex-col gap-8 tilt-element" id="setup-card">
+                
+                <!-- Goal -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-3 font-bold"><i class="fa-solid fa-crosshairs text-neonOrange mr-2"></i> ماذا تريد أن تتعلم؟</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="goal-options">
+                        <button class="goal-btn py-3 rounded-xl border border-white/10 hover:bg-white/5 hover:border-cyberBlue transition text-sm flex flex-col items-center gap-2" data-value="البرمجة">
+                            <i class="fa-solid fa-code text-xl"></i> البرمجة
+                        </button>
+                        <button class="goal-btn py-3 rounded-xl border border-white/10 hover:bg-white/5 hover:border-cyberBlue transition text-sm flex flex-col items-center gap-2" data-value="اللياقة البدنية">
+                            <i class="fa-solid fa-dumbbell text-xl"></i> اللياقة
+                        </button>
+                        <button class="goal-btn py-3 rounded-xl border border-white/10 hover:bg-white/5 hover:border-cyberBlue transition text-sm flex flex-col items-center gap-2" data-value="اللغة الإنجليزية">
+                            <i class="fa-solid fa-language text-xl"></i> اللغات
+                        </button>
+                        <button class="goal-btn py-3 rounded-xl border border-white/10 hover:bg-white/5 hover:border-cyberBlue transition text-sm flex flex-col items-center gap-2" data-value="التصميم">
+                            <i class="fa-solid fa-pen-nib text-xl"></i> التصميم
+                        </button>
+                        <button class="goal-btn py-3 rounded-xl border border-white/10 hover:bg-white/5 hover:border-cyberBlue transition text-sm flex flex-col items-center gap-2" data-value="الإنتاجية">
+                            <i class="fa-solid fa-bolt text-xl"></i> الإنتاجية
+                        </button>
+                        <input type="text" id="custom-goal" placeholder="هدف آخر..." class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-center outline-none focus:border-cyberBlue transition">
+                    </div>
+                </div>
+
+                <!-- Level -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-3 font-bold"><i class="fa-solid fa-layer-group text-neonGreen mr-2"></i> مستواك الحالي</label>
+                    <div class="flex gap-3">
+                        <button class="level-btn flex-1 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition text-sm" data-value="مبتدئ">مبتدئ</button>
+                        <button class="level-btn flex-1 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition text-sm" data-value="متوسط">متوسط</button>
+                        <button class="level-btn flex-1 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition text-sm" data-value="متقدم">متقدم</button>
+                    </div>
+                </div>
+
+                <!-- Time -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-3 font-bold"><i class="fa-solid fa-clock text-cyberBlue mr-2"></i> الوقت المتاح يومياً (دقيقة)</label>
+                    <input type="range" id="time-slider" min="15" max="120" step="15" value="30" class="w-full accent-cyberBlue h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    <div class="text-center mt-3 text-2xl font-en font-bold text-cyberBlue"><span id="time-display">30</span> min</div>
+                </div>
+
+                <button onclick="App.generateAIPlan()" class="w-full py-4 bg-gradient-to-r from-cyberBlue to-blue-600 rounded-xl font-bold text-lg hover:shadow-[0_0_20px_rgba(0,229,255,0.4)] transition-all flex justify-center items-center gap-3">
+                    توليد الخطة بالذكاء الاصطناعي <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 3: LOADING ================= -->
+        <div id="view-loading" class="app-view min-h-[60vh] flex flex-col items-center justify-center text-center">
+            <div class="ai-loader mb-6"></div>
+            <h2 class="text-2xl font-bold mb-2">جاري تحليل المعطيات...</h2>
+            <p class="text-cyberBlue text-sm" id="loading-text">الذكاء الاصطناعي يبني مسارك المخصص لمدة 30 يوماً</p>
+        </div>
+
+        <!-- ================= VIEW 4: AI DASHBOARD ================= -->
+        <div id="view-dashboard" class="app-view">
+            
+            <!-- Dashboard Header / Progress Stats -->
+            <div class="glass-card p-6 rounded-3xl mb-8 flex flex-wrap md:flex-nowrap justify-between items-center gap-6">
+                <div class="w-full md:w-1/3">
+                    <h2 class="text-2xl font-bold text-white mb-1" id="dash-goal-title">هدف التعلم</h2>
+                    <p class="text-sm text-gray-400">الخطة الذكية <span id="dash-level" class="text-cyberBlue bg-cyberBlue/10 px-2 py-0.5 rounded text-xs"></span></p>
+                </div>
+
+                <!-- XP Bar -->
+                <div class="w-full md:w-1/3">
+                    <div class="flex justify-between text-xs font-en mb-2">
+                        <span class="text-neonGreen">LVL <span id="ui-level" class="font-bold text-sm">1</span></span>
+                        <span class="text-gray-400"><span id="ui-xp">0</span> / 1000 XP</span>
+                    </div>
+                    <div class="w-full h-3 bg-dark rounded-full overflow-hidden border border-white/5">
+                        <div id="ui-progress-bar" class="h-full bg-gradient-to-r from-neonGreen to-cyberBlue progress-bar-animated w-0 transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(0,230,118,0.5)]"></div>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-auto flex justify-end">
+                    <button onclick="App.rePlan()" class="px-5 py-2 glass-card hover:bg-white/5 border border-white/10 rounded-xl text-sm font-bold text-gray-300 hover:text-white transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate"></i> إعادة ضبط الخطة
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Left: Today's Task (Focus Area) -->
+                <div class="lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-day text-cyberBlue"></i> مهمة اليوم
+                    </h3>
+                    
+                    <div id="today-task-card" class="glass-card p-8 rounded-3xl relative overflow-hidden tilt-element">
+                        <!-- Dynamic content injected here via JS -->
+                    </div>
+                </div>
+
+                <!-- Right: 30-Day Timeline -->
+                <div class="lg:col-span-1 flex flex-col h-[600px]">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-route text-neonOrange"></i> خارطة الطريق
+                    </h3>
+                    <div class="glass-card p-4 rounded-3xl flex-grow overflow-y-auto pr-2" id="timeline-container">
+                        <!-- Timeline items injected here -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating AI Coach Chat -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        
+        <!-- Chat Box (Hidden by default) -->
+        <div id="ai-chat-box" class="glass-card w-80 rounded-2xl mb-4 border border-cyberBlue/30 overflow-hidden hidden flex flex-col transition-all origin-bottom-right scale-0">
+            <div class="bg-gradient-to-r from-cyberBlue/20 to-transparent p-4 border-b border-white/10 flex justify-between items-center">
+                <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-robot text-cyberBlue"></i> المساعد الذكي</span>
+                <button onclick="App.toggleChat()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="chat-messages" class="p-4 h-64 overflow-y-auto flex flex-col gap-3 text-sm">
+                <div class="bg-white/5 p-3 rounded-xl rounded-tr-none self-start border border-white/5 text-gray-200">
+                    أهلاً بك! أنا مدربك الشخصي. اسألني عن كيفية إنجاز المهام، أو اطلب مني تحفيزك إذا شعرت بالكسل. 💡
+                </div>
+            </div>
+            <div class="p-3 border-t border-white/10 flex gap-2">
+                <input type="text" id="chat-input" placeholder="اسأل مساعدك..." class="flex-grow bg-dark/50 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-cyberBlue">
+                <button onclick="App.sendChatMessage()" class="w-10 h-10 bg-cyberBlue text-dark rounded-lg flex items-center justify-center hover:scale-105 transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Button -->
+        <button onclick="App.toggleChat()" class="w-16 h-16 rounded-full bg-gradient-to-tr from-cyberBlue to-blue-600 flex items-center justify-center shadow-[0_0_30px_rgba(0,229,255,0.4)] hover:scale-110 transition-transform relative group">
+            <i class="fa-solid fa-sparkles text-2xl text-white"></i>
+            <span class="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full text-[10px] font-bold flex items-center justify-center border-2 border-dark">1</span>
+        </button>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        /**
+         * ==========================================
+         * CORE APPLICATION LOGIC & AI MOCKUP
+         * ==========================================
+         */
+        const App = {
+            // User State
+            data: {
+                goal: '',
+                level: '',
+                time: 30,
+                plan: [],
+                currentDayIndex: 0,
+                xp: 0,
+                userLevel: 1,
+                streak: 0,
+                isSetup: false
+            },
+
+            // Init App
+            init() {
+                this.bindEvents();
+                // Load from local storage if exists
+                const saved = localStorage.getItem('skillforge_data');
+                if (saved) {
+                    this.data = JSON.parse(saved);
+                    if (this.data.isSetup) {
+                        this.renderDashboard();
+                        this.navigateTo('view-dashboard', false);
+                    }
+                }
+            },
+
+            bindEvents() {
+                // UI Interactions for Setup Form
+                document.querySelectorAll('.goal-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.goal-btn').forEach(b => {
+                            b.classList.remove('bg-white/10', 'border-cyberBlue');
+                            b.classList.add('border-white/10');
+                        });
+                        e.currentTarget.classList.add('bg-white/10', 'border-cyberBlue');
+                        this.data.goal = e.currentTarget.dataset.value;
+                        document.getElementById('custom-goal').value = '';
+                    });
+                });
+
+                document.getElementById('custom-goal').addEventListener('input', (e) => {
+                    document.querySelectorAll('.goal-btn').forEach(b => {
+                        b.classList.remove('bg-white/10', 'border-cyberBlue');
+                        b.classList.add('border-white/10');
+                    });
+                    this.data.goal = e.target.value;
+                });
+
+                document.querySelectorAll('.level-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.level-btn').forEach(b => {
+                            b.classList.remove('bg-white/10', 'border-neonGreen', 'text-neonGreen');
+                        });
+                        e.currentTarget.classList.add('bg-white/10', 'border-neonGreen', 'text-neonGreen');
+                        this.data.level = e.currentTarget.dataset.value;
+                    });
+                });
+
+                const slider = document.getElementById('time-slider');
+                slider.addEventListener('input', (e) => {
+                    document.getElementById('time-display').innerText = e.target.value;
+                    this.data.time = parseInt(e.target.value);
+                });
+
+                // Chat enter key
+                document.getElementById('chat-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendChatMessage();
+                });
+            },
+
+            // Navigation with GSAP (Simulating Framer Motion)
+            navigateTo(viewId, animate = true) {
+                const currentView = document.querySelector('.app-view.active');
+                const nextView = document.getElementById(viewId);
+
+                if (!animate) {
+                    if (currentView) currentView.classList.remove('active');
+                    nextView.classList.add('active');
+                    return;
+                }
+
+                if (currentView) {
+                    gsap.to(currentView, { 
+                        opacity: 0, scale: 0.95, duration: 0.3, ease: "power2.in",
+                        onComplete: () => {
+                            currentView.classList.remove('active');
+                            nextView.classList.add('active');
+                            gsap.fromTo(nextView, 
+                                { opacity: 0, y: 20, scale: 1.05 }, 
+                                { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.5)" }
+                            );
+                        }
+                    });
+                }
+            },
+
+            // Simulate AI Generating 30-Day Plan
+            generateAIPlan() {
+                if (!this.data.goal || !this.data.level) {
+                    alert('يرجى تحديد الهدف والمستوى.');
+                    return;
+                }
+
+                this.navigateTo('view-loading');
+                
+                // Loading Text Animation
+                const texts = ["نحلل هدفك...", "نخصص المهام لمستواك...", "نبني التحديات...", "نضع اللمسات الأخيرة..."];
+                let step = 0;
+                const textInterval = setInterval(() => {
+                    step++;
+                    if(step < texts.length) document.getElementById('loading-text').innerText = texts[step];
+                }, 800);
+
+                // Simulate API Delay
+                setTimeout(() => {
+                    clearInterval(textInterval);
+                    this.buildMockPlan();
+                    this.data.isSetup = true;
+                    this.saveData();
+                    this.renderDashboard();
+                    this.navigateTo('view-dashboard');
+                }, 3500);
+            },
+
+            buildMockPlan() {
+                this.data.plan = [];
+                const goalStr = this.data.goal;
+                
+                // Adaptive AI logic simulation (scaling difficulty & XP)
+                let baseXP = this.data.level === 'مبتدئ' ? 50 : (this.data.level === 'متوسط' ? 70 : 100);
+
+                for(let i = 1; i <= 30; i++) {
+                    let diffMultiplier = 1 + (i * 0.05); // Increases over 30 days
+                    
+                    this.data.plan.push({
+                        day: i,
+                        title: `أساسيات وتطبيقات - مرحلة ${Math.ceil(i/5)}`,
+                        desc: `هذه المهمة مخصصة لتطوير مستواك في [${goalStr}]. بناءً على وقتك (${this.data.time} دقيقة)، قمنا بتقسيم المعرفة لتكون سهلة الهضم وعملية. ركز على استيعاب المفهوم وتطبيقه فوراً.`,
+                        challenge: `تحدي اليوم: قم بتنفيذ نموذج مصغر يطبق ما تعلمته اليوم بدون مساعدة.`,
+                        motivation: i % 3 === 0 ? "الاستمرارية هي سر العظماء! لا تتوقف 🔥" : "كل خطوة صغيرة تبنيك للمستقبل. ✨",
+                        timeReq: this.data.time,
+                        xpReward: Math.round(baseXP * diffMultiplier),
+                        completed: false
+                    });
+                }
+            },
+
+            rePlan() {
+                if(confirm("هل أنت متأكد أنك تريد إعادة ضبط الخطة بناءً على مستواك الحالي؟ سيتم الاحتفاظ بنقاطك ومستواك.")) {
+                    this.data.currentDayIndex = 0;
+                    this.buildMockPlan();
+                    this.saveData();
+                    this.renderDashboard();
+                }
+            },
+
+            resetApp() {
+                if(confirm("هل تريد مسح كل البيانات والبدء من جديد؟")) {
+                    localStorage.removeItem('skillforge_data');
+                    location.reload();
+                }
+            },
+
+            saveData() {
+                localStorage.setItem('skillforge_data', JSON.stringify(this.data));
+            },
+
+            // Render Logic
+            renderDashboard() {
+                document.getElementById('nav-stats').classList.remove('hidden');
+                document.getElementById('nav-streak').innerText = this.data.streak;
+                document.getElementById('nav-level').innerText = this.data.userLevel;
+                
+                document.getElementById('dash-goal-title').innerText = this.data.goal;
+                document.getElementById('dash-level').innerText = this.data.level;
+                
+                this.updateXPUI();
+                this.renderTodayTask();
+                this.renderTimeline();
+            },
+
+            updateXPUI() {
+                document.getElementById('ui-level').innerText = this.data.userLevel;
+                const currentXP = this.data.xp;
+                const maxXP = 1000;
+                document.getElementById('ui-xp').innerText = currentXP;
+                
+                const percentage = (currentXP / maxXP) * 100;
+                document.getElementById('ui-progress-bar').style.width = `${percentage}%`;
+            },
+
+            renderTodayTask() {
+                const container = document.getElementById('today-task-card');
+                const task = this.data.plan[this.data.currentDayIndex];
+
+                if (!task) {
+                    container.innerHTML = `
+                        <div class="text-center py-10">
+                            <i class="fa-solid fa-trophy text-6xl text-neonOrange mb-4"></i>
+                            <h2 class="text-3xl font-bold mb-2">أنجزت الخطة بالكامل!</h2>
+                            <p class="text-gray-400">لقد أتممت 30 يوماً بنجاح. أنت الآن في مستوى جديد.</p>
+                            <button onclick="App.navigateTo('view-setup')" class="mt-6 px-6 py-3 bg-cyberBlue text-dark font-bold rounded-xl hover:scale-105 transition">ابدأ خطة جديدة</button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // AI Generated Card UI
+                container.innerHTML = `
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-cyberBlue/10 blur-[50px] rounded-full pointer-events-none"></div>
+                    <div class="flex justify-between items-start mb-6 relative z-10">
+                        <div class="inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-gray-300 font-en">
+                            DAY ${task.day} / 30
+                        </div>
+                        <div class="text-neonGreen text-sm font-en font-bold flex items-center gap-1 bg-neonGreen/10 px-3 py-1 rounded-full border border-neonGreen/30">
+                            <i class="fa-solid fa-bolt"></i> +${task.xpReward} XP
+                        </div>
+                    </div>
+                    
+                    <h2 class="text-3xl font-bold mb-4 relative z-10">${task.title}</h2>
+                    <p class="text-gray-300 mb-6 leading-relaxed relative z-10">${task.desc}</p>
+                    
+                    <div class="bg-dark/50 border border-neonOrange/30 p-4 rounded-xl mb-6 relative z-10 border-r-4 border-r-neonOrange">
+                        <h4 class="text-neonOrange font-bold text-sm mb-1"><i class="fa-solid fa-fire"></i> التحدي العملي</h4>
+                        <p class="text-sm text-gray-300">${task.challenge}</p>
+                    </div>
+
+                    <div class="flex items-center gap-3 text-sm text-gray-400 mb-8 relative z-10">
+                        <i class="fa-solid fa-clock"></i> الوقت المقدر: <span class="font-en text-white">${task.timeReq} min</span>
+                    </div>
+
+                    <button onclick="App.completeTask()" class="w-full py-4 bg-gradient-to-r from-neonGreen to-green-500 rounded-xl font-bold text-lg text-dark hover:shadow-[0_0_30px_rgba(0,230,118,0.4)] transition-all flex justify-center items-center gap-3 relative z-10 hover:scale-[1.02]">
+                        تم إنجاز المهمة بنجاح <i class="fa-solid fa-check-double"></i>
+                    </button>
+                    
+                    <p class="text-center text-xs text-cyberBlue mt-4 relative z-10 italic">"${task.motivation}"</p>
+                `;
+
+                // Add 3D Tilt effect
+                container.addEventListener('mousemove', this.handleTilt);
+                container.addEventListener('mouseleave', this.resetTilt);
+            },
+
+            renderTimeline() {
+                const container = document.getElementById('timeline-container');
+                container.innerHTML = '';
+
+                this.data.plan.forEach((task, index) => {
+                    const isCompleted = index < this.data.currentDayIndex;
+                    const isActive = index === this.data.currentDayIndex;
+                    
+                    let statusClass = "border-white/10 text-gray-500";
+                    let icon = '<i class="fa-solid fa-lock text-xs"></i>';
+                    
+                    if (isCompleted) {
+                        statusClass = "border-neonGreen/50 bg-neonGreen/10 text-neonGreen";
+                        icon = '<i class="fa-solid fa-check text-xs"></i>';
+                    } else if (isActive) {
+                        statusClass = "border-cyberBlue bg-cyberBlue/20 text-white shadow-[0_0_15px_rgba(0,229,255,0.2)]";
+                        icon = '<i class="fa-solid fa-play text-xs text-cyberBlue"></i>';
+                    }
+
+                    const item = document.createElement('div');
+                    item.className = `p-4 mb-3 rounded-xl border ${statusClass} flex items-center justify-between transition-all duration-300`;
+                    item.innerHTML = `
+                        <div class="flex items-center gap-3 text-sm">
+                            <div class="w-8 h-8 rounded-full bg-dark/50 flex items-center justify-center font-en font-bold border border-inherit">
+                                ${task.day}
+                            </div>
+                            <span class="font-bold truncate w-32 md:w-48">${task.title}</span>
+                        </div>
+                        ${icon}
+                    `;
+                    container.appendChild(item);
+                });
+            },
+
+            completeTask() {
+                const task = this.data.plan[this.data.currentDayIndex];
+                
+                // Rewards logic
+                this.data.xp += task.xpReward;
+                this.data.streak += 1;
+                
+                // Level up check
+                if (this.data.xp >= 1000) {
+                    this.data.userLevel += 1;
+                    this.data.xp -= 1000;
+                    this.triggerLevelUpAnimation();
+                }
+
+                task.completed = true;
+                this.data.currentDayIndex++;
+                
+                this.saveData();
+
+                // Confetti Animation
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#00E5FF', '#00E676', '#FF6D00']
+                });
+
+                // UI Updates
+                this.renderDashboard();
+            },
+
+            triggerLevelUpAnimation() {
+                // simple alert for level up, could be a fancy modal
+                setTimeout(() => {
+                    alert(`🎉 مبارك! لقد وصلت إلى المستوى ${this.data.userLevel}! الأهداف الكبيرة تتحقق بخطوات صغيرة.`);
+                }, 1000);
+            },
+
+            // --- 3D Hover Effect ---
+            handleTilt(e) {
+                const card = e.currentTarget;
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -5;
+                const rotateY = ((x - centerX) / centerX) * 5;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            },
+            resetTilt(e) {
+                e.currentTarget.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+            },
+
+            // --- Chatbot Logic ---
+            toggleChat() {
+                const chat = document.getElementById('ai-chat-box');
+                if (chat.classList.contains('hidden')) {
+                    chat.classList.remove('hidden');
+                    // Animate in
+                    gsap.to(chat, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.5)" });
+                } else {
+                    gsap.to(chat, { 
+                        scale: 0, opacity: 0, duration: 0.2, ease: "power2.in",
+                        onComplete: () => chat.classList.add('hidden')
+                    });
+                }
+            },
+
+            sendChatMessage() {
+                const input = document.getElementById('chat-input');
+                const msg = input.value.trim();
+                if(!msg) return;
+
+                const chatContainer = document.getElementById('chat-messages');
+                
+                // Add user message
+                chatContainer.innerHTML += `
+                    <div class="bg-cyberBlue/20 p-3 rounded-xl rounded-tl-none self-end border border-cyberBlue/30 text-white max-w-[85%]">
+                        ${msg}
+                    </div>
+                `;
+                input.value = '';
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+
+                // Simple AI Responses logic
+                setTimeout(() => {
+                    let reply = "أنا هنا لدعمك! هل يمكنك توضيح سؤالك أكثر؟";
+                    if(msg.includes("صعب") || msg.includes("مساعدة") || msg.includes("كيف")) {
+                        reply = "لا تقلق، الصعوبة جزء من التعلم. قسّم المهمة إلى خطوات أصغر، وإذا احتجت وقتاً أطول فلا بأس. يمكنك أيضاً طلب إعادة ضبط الخطة من الأعلى.";
+                    } else if(msg.includes("تحفيز") || msg.includes("كسل") || msg.includes("متعب")) {
+                        reply = "تذكر لماذا بدأت! الأيام الصعبة هي التي تصنع الفرق الحقيقي. خذ استراحة قصيرة جداً ثم عد لتنجز ولو 10% من المهمة. 🔥";
+                    } else if(msg.includes("متأخر")) {
+                        reply = "التأخير طبيعي في رحلة التعلم. المهم ألا تتوقف. ابدأ من حيث أنت اليوم، الخطة مرنة وتنتظرك.";
+                    }
+
+                    chatContainer.innerHTML += `
+                        <div class="bg-white/5 p-3 rounded-xl rounded-tr-none self-start border border-white/5 text-gray-200 max-w-[85%]">
+                            ${reply}
+                        </div>
+                    `;
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }, 800);
+            }
+        };
+
+        // Boot the app
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
